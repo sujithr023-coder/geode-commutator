@@ -178,46 +178,90 @@ class UI {
   }
 
   renderHUD(ctx, state) {
-    const { levelName, collected, total, polarity, elapsed, width, dcConnected, voltage, current, movesRemaining } = state;
+    const {
+      levelName,
+      collected,
+      total,
+      polarity,
+      elapsed,
+      width,
+      dcConnected,
+      voltage,
+      current,
+      movesRemaining,
+      rotorSynced,
+      brushPolarity,
+      hazardWarning,
+    } = state;
 
     ctx.save();
-    ctx.fillStyle = "rgba(10, 14, 22, 0.78)";
-    ctx.fillRect(14, 12, width - 28, 42);
+    // Top telemetry bar
+    ctx.fillStyle = "rgba(10, 14, 24, 0.84)";
+    ctx.fillRect(14, 10, width - 28, 44);
     ctx.strokeStyle = dcConnected ? "#26354d" : "#7f1d1d";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(14, 12, width - 28, 42);
+    ctx.strokeRect(14, 10, width - 28, 44);
 
-    ctx.font = "600 14px 'Segoe UI', sans-serif";
-    ctx.fillStyle = "#d9e4f5";
+    ctx.font = "600 13px 'Segoe UI', sans-serif";
     ctx.textBaseline = "middle";
-    ctx.fillText(levelName, 24, 33);
 
-    ctx.fillText(`Crystals: ${collected}/${total}`, 215, 33);
+    // Current level
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillText(levelName, 24, 32);
 
+    // Objective progress bar + count
+    const barX = 215;
+    const barY = 26;
+    const barW = 72;
+    const barH = 12;
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(barX, barY, barW, barH);
+    ctx.fillStyle = "#42d6ff";
+    ctx.fillRect(barX, barY, barW * (total > 0 ? collected / total : 0), barH);
+    ctx.strokeStyle = "#475569";
+    ctx.strokeRect(barX, barY, barW, barH);
+    ctx.fillStyle = "#d9e4f5";
+    ctx.fillText(`${collected}/${total}`, barX + barW + 8, 32);
+
+    // Remaining moves
     ctx.fillStyle = movesRemaining <= 3 ? "#f87171" : "#e2e8f0";
-    ctx.fillText(`Moves: ${movesRemaining}`, 335, 33);
+    ctx.fillText(`Moves: ${movesRemaining}`, 340, 32);
 
-    const polLabel = polarity > 0 ? "+ CYAN" : "- AMBER";
-    ctx.fillStyle = polarity > 0 ? "#42d6ff" : "#ffb84d";
-    ctx.fillText(polLabel, 430, 33);
+    // Brush contact position
+    const brushLabel = brushPolarity > 0 ? "BRUSH: +" : "BRUSH: -";
+    ctx.fillStyle = brushPolarity > 0 ? "#42d6ff" : "#ffb84d";
+    ctx.fillText(brushLabel, 425, 32);
 
-    // Voltage & Current HUD indicators
-    ctx.fillStyle = dcConnected ? "#38bdf8" : "#94a3b8";
-    ctx.fillText(`V: ${voltage.toFixed(1)}V`, 515, 33);
-    ctx.fillText(`I: ${current.toFixed(1)}A`, 605, 33);
+    // Match status
+    const matchReady = dcConnected && polarity === brushPolarity;
+    ctx.fillStyle = matchReady ? "#34d399" : "#fbbf24";
+    ctx.fillText(matchReady ? "MATCH: READY" : "MATCH: ALIGN", 505, 32);
 
-    ctx.fillStyle = dcConnected ? "#34d399" : "#f87171";
-    ctx.fillText(dcConnected ? "DC: ON" : "DC: OFF", 690, 33);
+    // Rotor synchronization
+    ctx.fillStyle = rotorSynced ? "#34d399" : "#f87171";
+    ctx.fillText(rotorSynced ? "SYNC: OK" : "SYNC: HALT", 615, 32);
 
-    ctx.fillStyle = "#9fb2cc";
-    ctx.fillText(`${elapsed.toFixed(1)}s`, width - 68, 33);
+    // Current flow status + Voltage/Current
+    ctx.fillStyle = dcConnected ? "#38bdf8" : "#f87171";
+    ctx.fillText(`${dcConnected ? "DC: ON" : "DC: OFF"} (${voltage.toFixed(0)}V/${current.toFixed(1)}A)`, 705, 32);
 
-    // Clear objective indicator
-    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
-    ctx.fillRect(14, 58, 410, 24);
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText(`${elapsed.toFixed(1)}s`, width - 60, 32);
+
+    // Objective & Crystal hazard warning strip
+    ctx.fillStyle = "rgba(15, 23, 42, 0.76)";
+    ctx.fillRect(14, 58, 360, 22);
     ctx.fillStyle = "#a78bfa";
     ctx.font = "600 12px 'Segoe UI', sans-serif";
-    ctx.fillText(`OBJECTIVE: Synchronize ${total} crystals & maintain DC flow`, 24, 70);
+    ctx.fillText(`OBJECTIVE: Synchronize ${total} crystals & maintain DC flow`, 24, 69);
+
+    if (hazardWarning) {
+      ctx.fillStyle = "rgba(127, 29, 29, 0.85)";
+      ctx.fillRect(width - 310, 58, 296, 22);
+      ctx.fillStyle = "#fecaca";
+      ctx.fillText(`⚠ ${hazardWarning}`, width - 300, 69);
+    }
+
     ctx.restore();
   }
 

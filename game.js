@@ -750,6 +750,19 @@ class Game {
     const dcConnected = Boolean(activeCm);
     const voltage = dcConnected ? 12.0 * activeCm.polarity : 0.0;
     const current = dcConnected ? 1.2 + collected * 0.4 : 0.0;
+    const brushPolarity = activeCm ? activeCm.polarity : 1;
+    const rotorSynced =
+      dcConnected &&
+      this.level.rotors.every(
+        (r) => r.currentSpeed !== 0 && Math.sign(r.currentSpeed) === Math.sign(r.baseSpeed * activeCm.polarity)
+      );
+    const shardInterfering = this.level.shards.some((s) => s.interfering);
+    const hazardWarning = shardInterfering
+      ? "SHARD INTERFERENCE DETECTED"
+      : !dcConnected
+      ? "DC DISCONNECTED — RESTORE CONTACT"
+      : null;
+
     this.ui.renderHUD(ctx, {
       levelName: this.level.name,
       collected,
@@ -761,6 +774,9 @@ class Game {
       voltage,
       current,
       movesRemaining: this.movesRemaining,
+      rotorSynced,
+      brushPolarity,
+      hazardWarning,
     });
 
     if (this.mode === "MENU") {
