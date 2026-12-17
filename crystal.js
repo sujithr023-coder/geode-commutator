@@ -1,15 +1,23 @@
 class Crystal {
-  constructor(x, y, polarity = 1, radius = 14) {
+  constructor(x, y, polarity = 1, radius = 14, motion = null) {
+    this.baseX = x;
+    this.baseY = y;
     this.x = x;
     this.y = y;
     this.polarity = polarity; // 1 = cyan (+), -1 = amber (-)
     this.radius = radius;
+    this.motion = motion; // { ampX, ampY, speed }
     this.collected = false;
     this.pulseTime = Math.random() * Math.PI * 2;
   }
 
   update(dt) {
     this.pulseTime += dt * 3.5;
+    if (this.motion && !this.collected) {
+      const t = this.pulseTime * (this.motion.speed || 0.6);
+      this.x = this.baseX + Math.sin(t) * (this.motion.ampX || 0);
+      this.y = this.baseY + Math.cos(t) * (this.motion.ampY || 0);
+    }
   }
 
   render(ctx) {

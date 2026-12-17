@@ -16,23 +16,27 @@ const LEVELS = [
     ],
   },
   {
-    name: "02 // Twin Stators",
-    moveBudget: 12,
+    name: "02 // RESONANCE COLLAPSE",
+    theme: "crimson_violet",
+    moveBudget: 13,
     spawn: { x: 95, y: 300 },
     crystals: [
-      { x: 250, y: 140, polarity: 1 },
-      { x: 250, y: 460, polarity: -1 },
-      { x: 480, y: 300, polarity: 1 },
-      { x: 720, y: 140, polarity: -1 },
-      { x: 720, y: 460, polarity: 1 },
+      { x: 250, y: 150, polarity: 1, motion: { ampY: 45, speed: 0.7 } },
+      { x: 250, y: 450, polarity: -1, motion: { ampY: 45, speed: 0.7 } },
+      { x: 480, y: 300, polarity: 1, motion: { ampX: 55, speed: 0.8 } },
+      { x: 700, y: 140, polarity: -1, motion: { ampX: 40, speed: 0.9 } },
+      { x: 700, y: 460, polarity: 1, motion: { ampX: 40, speed: 0.9 } },
+      { x: 850, y: 300, polarity: -1 },
     ],
     rotors: [
-      { x: 360, y: 300, length: 150, speed: 1.8, thickness: 12, angle: 0 },
-      { x: 600, y: 300, length: 150, speed: -1.8, thickness: 12, angle: Math.PI / 2 },
+      { x: 350, y: 300, length: 155, speed: 1.9, thickness: 12, angle: 0 },
+      { x: 590, y: 210, length: 135, speed: -2.1, thickness: 12, angle: 0.8 },
+      { x: 590, y: 390, length: 135, speed: 2.3, thickness: 12, angle: 2.1 },
     ],
     commutators: [
-      { x: 480, y: 110 },
-      { x: 480, y: 490 },
+      { x: 480, y: 115 },
+      { x: 480, y: 485 },
+      { x: 740, y: 300 },
     ],
   },
   {
@@ -63,9 +67,10 @@ function createLevelState(index) {
   const def = LEVELS[index];
   return {
     name: def.name,
+    theme: def.theme || "default",
     moveBudget: def.moveBudget || 10,
     spawn: { ...def.spawn },
-    crystals: def.crystals.map((c) => new Crystal(c.x, c.y, c.polarity)),
+    crystals: def.crystals.map((c) => new Crystal(c.x, c.y, c.polarity, 14, c.motion || null)),
     rotors: def.rotors.map((r) => new Rotor(r.x, r.y, r.length, r.speed, r.thickness, r.angle)),
     commutators: def.commutators.map((cm) => new Commutator(cm.x, cm.y)),
   };

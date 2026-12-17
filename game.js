@@ -640,6 +640,12 @@ class Game {
     ctx.clearRect(0, 0, this.width, this.height);
 
     this.environment.renderBackground(ctx);
+    if (this.level && this.level.theme === "crimson_violet") {
+      ctx.save();
+      ctx.fillStyle = "rgba(88, 28, 135, 0.16)";
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
 
     if (this.mode === "MENU") {
       this.environment.renderAtmosphere(ctx, null, [], []);
