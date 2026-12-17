@@ -421,7 +421,13 @@ class Game {
       for (const cm of this.level.commutators) {
         const dist = Math.hypot(this.player.x - cm.x, this.player.y - cm.y);
         if (dist <= 95) {
-          cm.toggle();
+          if (cm.toggle()) {
+            this.spawnSparks(cm.x, cm.y, cm.polarity > 0 ? "#42d6ff" : "#ffb84d", 10);
+            this.playTone(cm.polarity > 0 ? 580 : 420, 0.08);
+          } else {
+            this.spawnSparks(cm.x, cm.y, "#ef4444", 6);
+            this.playTone(180, 0.1);
+          }
         }
       }
     }
@@ -440,7 +446,11 @@ class Game {
       for (const cm of this.level.commutators) {
         if (cm.hitsPoint(this.controls.pointer.x, this.controls.pointer.y)) {
           if (cm.toggle()) {
+            this.spawnSparks(cm.x, cm.y, cm.polarity > 0 ? "#42d6ff" : "#ffb84d", 10);
             this.playTone(cm.polarity > 0 ? 580 : 420, 0.08);
+          } else {
+            this.spawnSparks(cm.x, cm.y, "#ef4444", 6);
+            this.playTone(180, 0.1);
           }
         }
       }

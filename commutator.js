@@ -8,12 +8,18 @@ class Commutator {
     this.cooldown = 0;
     this.ringAngle = 0;
     this.flowPhase = 0;
+    this.brushPos = -1; // Smoothly interpolated (-1 = left +, +1 = right -)
+    this.flipFeedback = null; // { valid: boolean, timer: number }
   }
 
   toggle() {
-    if (this.cooldown > 0) return false;
+    if (!this.enabled || this.cooldown > 0) {
+      this.flipFeedback = { valid: false, timer: 0.3 };
+      return false;
+    }
     this.polarity *= -1;
     this.cooldown = 0.2;
+    this.flipFeedback = { valid: true, timer: 0.3 };
     return true;
   }
 
@@ -32,6 +38,14 @@ class Commutator {
     if (this.cooldown > 0) {
       this.cooldown = Math.max(0, this.cooldown - dt);
     }
+    const targetBrush = this.polarity > 0 ? -1 : 1;
+    this.brushPos += (targetBrush - this.brushPos) * Math.min(1, dt * 16);
+
+    if (this.flipFeedback) {
+      this.flipFeedback.timer -= dt;
+      if (this.flipFeedback.timer <= 0) this.flipFeedback = null;
+    }
+
     if (this.enabled) {
       this.ringAngle += dt * 2.4 * this.polarity;
       this.flowPhase += dt * 6;
@@ -84,12 +98,24 @@ class Commutator {
       ctx.stroke();
     }
 
-    // Brush contact indicator arm
-    const brushX = this.polarity > 0 ? -(this.radius - 2) : this.radius - 2;
+    // Brush contact indicator arm (smoothly interpolated)
+    const brushX = this.brushPos * (this.radius - 2);
     ctx.beginPath();
     ctx.arc(brushX, 0, 5, 0, Math.PI * 2);
     ctx.fillStyle = this.enabled ? "#ffffff" : "#475569";
     ctx.fill();
+
+    // Valid / Invalid flip feedback ring
+    if (this.flipFeedback) {
+      const alpha = this.flipFeedback.timer / 0.3;
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 8, 0, Math.PI * 2);
+      ctx.strokeStyle = this.flipFeedback.valid ? activeColor : "#ef4444";
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
 
     // Rotating quartz facets at center
     ctx.save();
