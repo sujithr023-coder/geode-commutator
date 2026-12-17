@@ -462,8 +462,13 @@ class Game {
       if (s.life <= 0) this.sparks.splice(i, 1);
     }
 
+    const avgRotorSpeed =
+      this.level.rotors.length > 0
+        ? this.level.rotors.reduce((sum, r) => sum + Math.abs(r.baseSpeed), 0) / this.level.rotors.length
+        : 1.6;
+
     for (const cm of this.level.commutators) {
-      cm.update(dt);
+      cm.update(dt * (avgRotorSpeed / 1.6));
     }
 
     for (const crystal of this.level.crystals) {

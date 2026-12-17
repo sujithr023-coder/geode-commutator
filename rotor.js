@@ -6,10 +6,12 @@ class Rotor {
     this.baseSpeed = speed;
     this.thickness = thickness;
     this.angle = angle;
+    this.currentSpeed = 0;
   }
 
   update(dt, polarity = 1) {
-    this.angle += this.baseSpeed * polarity * dt;
+    this.currentSpeed = this.baseSpeed * polarity;
+    this.angle += this.currentSpeed * dt;
   }
 
   getEndpoints() {
@@ -41,9 +43,13 @@ class Rotor {
 
   render(ctx, polarity = 1) {
     const { x1, y1, x2, y2 } = this.getEndpoints();
-    const accent = polarity > 0 ? "#ff5c7a" : "#b86bff";
+    const active = polarity !== 0;
+    const accent = !active ? "#475569" : polarity > 0 ? "#ff5c7a" : "#b86bff";
+    const syncColor = !active ? "#64748b" : polarity > 0 ? "#42d6ff" : "#ffb84d";
 
     ctx.save();
+
+    // Rotor arm
     ctx.lineCap = "round";
     ctx.lineWidth = this.thickness;
     ctx.strokeStyle = accent;
@@ -52,14 +58,36 @@ class Rotor {
     ctx.lineTo(x2, y2);
     ctx.stroke();
 
-    // Center hub
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.thickness * 0.8, 0, Math.PI * 2);
+    // Rotating mechanical gear teeth & quartz-facet hub
+    ctx.translate(this.x, this.y);
+    ctx.rotate(this.angle);
+
+    const gearR = this.thickness * 1.15;
     ctx.fillStyle = "#1b2436";
+    ctx.strokeStyle = "#94a3b8";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, gearR, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#d9e4f5";
     ctx.stroke();
+
+    // Synchronized quartz facet inside hub
+    const qR = gearR * 0.55;
+    ctx.beginPath();
+    ctx.moveTo(0, -qR);
+    ctx.lineTo(qR * 0.85, 0);
+    ctx.lineTo(0, qR);
+    ctx.lineTo(-qR * 0.85, 0);
+    ctx.closePath();
+    ctx.fillStyle = syncColor;
+    ctx.fill();
+
+    // Rotor state indicator LED
+    ctx.beginPath();
+    ctx.arc(0, 0, 2.5, 0, Math.PI * 2);
+    ctx.fillStyle = active ? "#ffffff" : "#334155";
+    ctx.fill();
+
     ctx.restore();
   }
 }
