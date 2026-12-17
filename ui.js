@@ -53,6 +53,46 @@ class UI {
     return [{ id: "back", label: "Back to Menu", x: width / 2 - 110, y: height / 2 + 135, w: 220, h: 44 }];
   }
 
+  getEndScreenButtons(width, height, mode) {
+    const bw = 200;
+    const bh = 44;
+    const cx = width / 2 - bw / 2;
+    const y0 = height / 2 + 30;
+    const buttons = [];
+
+    if (mode === "LEVEL_COMPLETE") {
+      buttons.push({ id: "next", label: "Next Level", x: cx, y: y0, w: bw, h: bh });
+      buttons.push({ id: "restart", label: "Restart", x: cx, y: y0 + 56, w: bw, h: bh });
+      buttons.push({ id: "menu", label: "Main Menu", x: cx, y: y0 + 112, w: bw, h: bh });
+    } else {
+      buttons.push({ id: "restart", label: "Restart", x: cx, y: y0, w: bw, h: bh });
+      buttons.push({ id: "menu", label: "Main Menu", x: cx, y: y0 + 56, w: bw, h: bh });
+    }
+    return buttons;
+  }
+
+  renderEndScreen(ctx, width, height, pointer, title, subtitle, mode) {
+    ctx.save();
+    ctx.fillStyle = "rgba(7, 10, 18, 0.82)";
+    ctx.fillRect(0, 0, width, height);
+
+    ctx.textAlign = "center";
+    ctx.fillStyle = mode === "GAME_OVER" ? "#f87171" : "#42d6ff";
+    ctx.font = "700 38px 'Segoe UI', sans-serif";
+    ctx.fillText(title, width / 2, height / 2 - 58);
+
+    ctx.fillStyle = "#d9e4f5";
+    ctx.font = "400 18px 'Segoe UI', sans-serif";
+    ctx.fillText(subtitle, width / 2, height / 2 - 14);
+
+    const buttons = this.getEndScreenButtons(width, height, mode);
+    const hovered = this.hitTest(buttons, pointer);
+    for (const btn of buttons) {
+      this._drawButton(ctx, btn, hovered && hovered.id === btn.id);
+    }
+    ctx.restore();
+  }
+
   hitTest(buttons, pointer) {
     for (const btn of buttons) {
       if (

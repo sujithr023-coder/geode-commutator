@@ -415,26 +415,39 @@ class Game {
 
     this.canvas.style.cursor = "default";
 
-    if (this.mode === "LEVEL_COMPLETE") {
-      if (this.controls.wasPressed("Space") || this.controls.wasPressed("Enter")) {
-        this.loadLevel(this.levelIndex + 1);
-        this.mode = "PLAYING";
-      }
-      return;
-    }
+    if (this.mode === "LEVEL_COMPLETE" || this.mode === "GAME_COMPLETE" || this.mode === "GAME_OVER") {
+      const buttons = this.ui.getEndScreenButtons(this.width, this.height, this.mode);
+      const hovered = this.ui.hitTest(buttons, this.controls.pointer);
+      this.canvas.style.cursor = hovered ? "pointer" : "default";
 
-    if (this.mode === "GAME_COMPLETE") {
-      if (this.controls.wasPressed("Space") || this.controls.wasPressed("Enter")) {
-        this.elapsed = 0;
-        this.loadLevel(0);
-        this.mode = "PLAYING";
+      if (this.controls.pointer.clicked && hovered) {
+        this.playTone(520, 0.07);
+        if (hovered.id === "next") {
+          this.loadLevel(this.levelIndex + 1);
+          this.mode = "PLAYING";
+        } else if (hovered.id === "restart") {
+          if (this.mode === "GAME_COMPLETE") {
+            this.elapsed = 0;
+            this.loadLevel(0);
+          } else {
+            this.loadLevel(this.levelIndex);
+          }
+          this.mode = "PLAYING";
+        } else if (hovered.id === "menu") {
+          this.mode = "MENU";
+        }
+        return;
       }
-      return;
-    }
 
-    if (this.mode === "GAME_OVER") {
       if (this.controls.wasPressed("Space") || this.controls.wasPressed("Enter")) {
-        this.loadLevel(this.levelIndex);
+        if (this.mode === "LEVEL_COMPLETE") {
+          this.loadLevel(this.levelIndex + 1);
+        } else if (this.mode === "GAME_COMPLETE") {
+          this.elapsed = 0;
+          this.loadLevel(0);
+        } else {
+          this.loadLevel(this.levelIndex);
+        }
         this.mode = "PLAYING";
       }
       return;
@@ -624,7 +637,13 @@ class Game {
     }
 
     const allCollected = this.level.crystals.every((c) => c.collected);
-    if (allCollected) {
+    const rotorSyncedNow =
+      Boolean(activeCm) &&
+      this.level.rotors.every(
+        (r) => r.currentSpeed !== 0 && Math.sign(r.currentSpeed) === Math.sign(r.baseSpeed * activeCm.polarity)
+      );
+
+    if (allCollected && Boolean(activeCm) && rotorSyncedNow) {
       this.playLevelCompleteSound();
       if (this.levelIndex + 1 < LEVELS.length) {
         this.mode = "LEVEL_COMPLETE";
@@ -830,31 +849,34 @@ class Game {
         "G0779: Geode Commutator"
       );
     } else if (this.mode === "LEVEL_COMPLETE") {
-      this.ui.renderOverlay(
+      this.ui.renderEndScreen(
         ctx,
         this.width,
         this.height,
+        this.controls.pointer,
         "SECTOR HARMONIZED",
         `Completed ${this.level.name}`,
-        "Press SPACE or ENTER for next sector"
+        "LEVEL_COMPLETE"
       );
     } else if (this.mode === "GAME_OVER") {
-      this.ui.renderOverlay(
+      this.ui.renderEndScreen(
         ctx,
         this.width,
         this.height,
+        this.controls.pointer,
         "OUT OF MOVES",
         `Move budget depleted in ${this.level.name}`,
-        "Press SPACE or ENTER to retry sector"
+        "GAME_OVER"
       );
     } else if (this.mode === "GAME_COMPLETE") {
-      this.ui.renderOverlay(
+      this.ui.renderEndScreen(
         ctx,
         this.width,
         this.height,
+        this.controls.pointer,
         "ALL GEODES COMMUTATED",
         `Total Time: ${this.elapsed.toFixed(1)}s`,
-        "Press SPACE or ENTER to play again"
+        "GAME_COMPLETE"
       );
     }
 
