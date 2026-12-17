@@ -270,10 +270,28 @@ class Game {
 
     this.level = null;
     this.player = null;
+    this.sparks = [];
+    this.dcPhase = 0;
     this.loadLevel(0);
 
     this._loop = this._loop.bind(this);
     requestAnimationFrame(this._loop);
+  }
+
+  spawnSparks(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 40 + Math.random() * 110;
+      this.sparks.push({
+        x,
+        y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd,
+        life: 0.25 + Math.random() * 0.2,
+        maxLife: 0.45,
+        color,
+      });
+    }
   }
 
   loadLevel(index) {
@@ -432,6 +450,17 @@ class Game {
 
     const activeCm = this.level.commutators.find((c) => c.enabled);
     const rotorPolarity = activeCm ? activeCm.polarity : 0;
+    if (activeCm) {
+      this.dcPhase += dt * 1.4 * activeCm.polarity;
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const s = this.sparks[i];
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+      s.life -= dt;
+      if (s.life <= 0) this.sparks.splice(i, 1);
+    }
 
     for (const cm of this.level.commutators) {
       cm.update(dt);
@@ -443,6 +472,8 @@ class Game {
         const dist = Math.hypot(this.player.x - crystal.x, this.player.y - crystal.y);
         if (dist < this.player.radius + crystal.radius) {
           crystal.collected = true;
+          this.spawnSparks(crystal.x, crystal.y, crystal.polarity > 0 ? "#42d6ff" : "#ffb84d", 14);
+          this.playTone(740, 0.09);
         }
       }
     }
@@ -484,6 +515,41 @@ class Game {
     ctx.restore();
   }
 
+  renderDCPathways(ctx, activeCm) {
+    if (this.level.commutators.length === 0) return;
+    const source = activeCm || this.level.commutators[0];
+    const connected = Boolean(activeCm);
+    const color = !connected ? "rgba(100, 116, 139, 0.35)" : source.polarity > 0 ? "rgba(66, 214, 255, 0.38)" : "rgba(255, 184, 77, 0.38)";
+    const particleColor = source.polarity > 0 ? "#42d6ff" : "#ffb84d";
+
+    ctx.save();
+    for (const crystal of this.level.crystals) {
+      if (crystal.collected) continue;
+      ctx.beginPath();
+      ctx.moveTo(source.x, source.y);
+      ctx.lineTo(crystal.x, crystal.y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = connected ? 2 : 1.2;
+      if (!connected) ctx.setLineDash([5, 7]);
+      else ctx.setLineDash([]);
+      ctx.stroke();
+
+      // Animated current particles along pathway
+      if (connected) {
+        for (let k = 0; k < 2; k++) {
+          const t = ((this.dcPhase + k * 0.5) % 1 + 1) % 1;
+          const px = source.x + (crystal.x - source.x) * t;
+          const py = source.y + (crystal.y - source.y) * t;
+          ctx.beginPath();
+          ctx.arc(px, py, 2.8, 0, Math.PI * 2);
+          ctx.fillStyle = particleColor;
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
   render() {
     const ctx = this.ctx;
     ctx.clearRect(0, 0, this.width, this.height);
@@ -511,6 +577,8 @@ class Game {
     const activeCm = this.level.commutators.find((c) => c.enabled);
     const rotorPolarity = activeCm ? activeCm.polarity : 0;
 
+    this.renderDCPathways(ctx, activeCm);
+
     for (const cm of this.level.commutators) {
       cm.render(ctx);
     }
@@ -521,11 +589,25 @@ class Game {
       rotor.render(ctx, rotorPolarity);
     }
 
+    // Electrical feedback sparks
+    for (const s of this.sparks) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, s.life / s.maxLife);
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     this.player.render(ctx);
 
     this.environment.renderAtmosphere(ctx, this.player, this.level.crystals, this.level.commutators);
 
     const collected = this.level.crystals.filter((c) => c.collected).length;
+    const dcConnected = Boolean(activeCm);
+    const voltage = dcConnected ? 12.0 * activeCm.polarity : 0.0;
+    const current = dcConnected ? 1.2 + collected * 0.4 : 0.0;
     this.ui.renderHUD(ctx, {
       levelName: this.level.name,
       collected,
@@ -533,6 +615,9 @@ class Game {
       polarity: this.player.polarity,
       elapsed: this.elapsed,
       width: this.width,
+      dcConnected,
+      voltage,
+      current,
     });
 
     if (this.mode === "MENU") {
