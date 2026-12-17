@@ -633,6 +633,19 @@ class Game {
     const particleColor = source.polarity > 0 ? "#42d6ff" : "#ffb84d";
 
     ctx.save();
+    // Inter-commutator bus lines for multi-commutator arrays
+    if (this.level.commutators.length > 1) {
+      ctx.beginPath();
+      for (let i = 0; i < this.level.commutators.length; i++) {
+        const cm = this.level.commutators[i];
+        if (i === 0) ctx.moveTo(cm.x, cm.y);
+        else ctx.lineTo(cm.x, cm.y);
+      }
+      ctx.strokeStyle = connected ? "rgba(168, 85, 247, 0.45)" : "rgba(100, 116, 139, 0.28)";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
     for (const crystal of this.level.crystals) {
       if (crystal.collected) continue;
       ctx.beginPath();

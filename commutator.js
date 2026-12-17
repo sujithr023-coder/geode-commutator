@@ -1,8 +1,9 @@
 class Commutator {
-  constructor(x, y, radius = 28) {
+  constructor(x, y, radius = 28, facetCount = 6) {
     this.x = x;
     this.y = y;
     this.radius = radius;
+    this.facetCount = facetCount; // 6 for Level 1, 8 for Level 2+
     this.polarity = 1; // 1 = Node A (+ Cyan), -1 = Node B (- Amber)
     this.enabled = true; // ON / OFF contact state
     this.cooldown = 0;
@@ -98,12 +99,19 @@ class Commutator {
       ctx.stroke();
     }
 
-    // Brush contact indicator arm (smoothly interpolated)
+    // Brush contact indicator arms (dual opposing brushes on 8-facet arrays)
     const brushX = this.brushPos * (this.radius - 2);
     ctx.beginPath();
     ctx.arc(brushX, 0, 5, 0, Math.PI * 2);
     ctx.fillStyle = this.enabled ? "#ffffff" : "#475569";
     ctx.fill();
+
+    if (this.facetCount >= 8) {
+      ctx.beginPath();
+      ctx.arc(-brushX, 0, 4, 0, Math.PI * 2);
+      ctx.fillStyle = this.enabled ? activeColor : "#334155";
+      ctx.fill();
+    }
 
     // Valid / Invalid flip feedback ring
     if (this.flipFeedback) {
@@ -117,13 +125,13 @@ class Commutator {
       ctx.globalAlpha = 1;
     }
 
-    // Rotating quartz facets at center
+    // Rotating quartz facets at center (6 or 8 facets)
     ctx.save();
     ctx.rotate(this.ringAngle);
     const facetR = this.radius * 0.62;
     ctx.beginPath();
-    for (let i = 0; i < 6; i++) {
-      const a = (i * Math.PI) / 3;
+    for (let i = 0; i < this.facetCount; i++) {
+      const a = (i * Math.PI * 2) / this.facetCount;
       const px = Math.cos(a) * facetR;
       const py = Math.sin(a) * facetR;
       if (i === 0) ctx.moveTo(px, py);

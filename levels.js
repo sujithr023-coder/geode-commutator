@@ -76,7 +76,7 @@ function createLevelState(index) {
     spawn: { ...def.spawn },
     crystals: def.crystals.map((c) => new Crystal(c.x, c.y, c.polarity, 14, c.motion || null)),
     rotors: def.rotors.map((r) => new Rotor(r.x, r.y, r.length, r.speed, r.thickness, r.angle)),
-    commutators: def.commutators.map((cm) => new Commutator(cm.x, cm.y)),
+    commutators: (def.commutators || []).map((cm) => new Commutator(cm.x, cm.y, 28, def.commutators.length > 1 ? 8 : 6)),
     shards: (def.shards || []).map((s) => new ResonantShard(s.x, s.y, s.ampX, s.ampY, s.speed)),
   };
 }
