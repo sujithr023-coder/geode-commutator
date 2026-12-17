@@ -2,7 +2,7 @@ class Controls {
   constructor(canvas) {
     this.keys = new Set();
     this.justPressed = new Set();
-    this.pointer = { x: 0, y: 0, down: false };
+    this.pointer = { x: 0, y: 0, down: false, clicked: false };
     this.canvas = canvas;
 
     this._onKeyDown = (e) => {
@@ -30,6 +30,7 @@ class Controls {
 
     this._onPointerDown = () => {
       this.pointer.down = true;
+      this.pointer.clicked = true;
     };
 
     this._onPointerUp = () => {
@@ -69,5 +70,6 @@ class Controls {
 
   endFrame() {
     this.justPressed.clear();
+    this.pointer.clicked = false;
   }
 }
