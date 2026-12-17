@@ -1,20 +1,18 @@
 const LEVELS = [
   {
-    name: "01 // Harmonic Intake",
-    moveBudget: 10,
+    name: "01 // CRYSTAL AWAKENING",
+    moveBudget: 12,
     spawn: { x: 110, y: 300 },
     crystals: [
-      { x: 300, y: 180, polarity: 1 },
-      { x: 300, y: 420, polarity: -1 },
-      { x: 660, y: 180, polarity: -1 },
-      { x: 660, y: 420, polarity: 1 },
-      { x: 830, y: 300, polarity: 1 },
+      { x: 280, y: 220, polarity: 1 },
+      { x: 480, y: 460, polarity: -1 },
+      { x: 740, y: 260, polarity: 1 },
     ],
     rotors: [
-      { x: 480, y: 300, length: 170, speed: 1.4, thickness: 12, angle: 0 },
+      { x: 480, y: 320, length: 140, speed: 1.0, thickness: 11, angle: 0 },
     ],
     commutators: [
-      { x: 480, y: 120 },
+      { x: 480, y: 140 },
     ],
   },
   {
