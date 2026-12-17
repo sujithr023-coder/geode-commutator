@@ -272,6 +272,8 @@ class Game {
     this.player = null;
     this.sparks = [];
     this.dcPhase = 0;
+    this.matchFeedback = null; // { text, color, x, y, timer }
+    this.mismatchCooldown = 0;
     this.loadLevel(0);
 
     this._loop = this._loop.bind(this);
@@ -492,15 +494,53 @@ class Game {
       cm.update(dt * (avgRotorSpeed / 1.6));
     }
 
+    if (this.mismatchCooldown > 0) {
+      this.mismatchCooldown = Math.max(0, this.mismatchCooldown - dt);
+    }
+    if (this.matchFeedback) {
+      this.matchFeedback.timer -= dt;
+      this.matchFeedback.y -= 18 * dt;
+      if (this.matchFeedback.timer <= 0) this.matchFeedback = null;
+    }
+
     for (const crystal of this.level.crystals) {
       crystal.update(dt);
-      if (!crystal.collected && crystal.polarity === this.player.polarity) {
+      if (!crystal.collected) {
         const dist = Math.hypot(this.player.x - crystal.x, this.player.y - crystal.y);
         if (dist < this.player.radius + crystal.radius) {
-          crystal.collected = true;
-          this.movesRemaining += 1; // Exact match refunds one move
-          this.spawnSparks(crystal.x, crystal.y, crystal.polarity > 0 ? "#42d6ff" : "#ffb84d", 14);
-          this.playTone(740, 0.09);
+          const brushMatch = Boolean(activeCm) && activeCm.polarity === crystal.polarity;
+          const quartzMatch = this.player.polarity === crystal.polarity;
+          const rotorSync =
+            Boolean(activeCm) &&
+            this.level.rotors.every(
+              (r) => r.currentSpeed !== 0 && Math.sign(r.currentSpeed) === Math.sign(r.baseSpeed * activeCm.polarity)
+            );
+          const dcConnected = Boolean(activeCm);
+
+          if (brushMatch && quartzMatch && rotorSync && dcConnected) {
+            crystal.collected = true;
+            this.movesRemaining += 1; // Exact match refunds one move
+            this.spawnSparks(crystal.x, crystal.y, crystal.polarity > 0 ? "#42d6ff" : "#ffb84d", 14);
+            this.playTone(740, 0.09);
+            this.matchFeedback = {
+              text: "EXACT MATCH +1 MOVE",
+              color: "#34d399",
+              x: crystal.x,
+              y: crystal.y - 20,
+              timer: 1.0,
+            };
+          } else if (this.mismatchCooldown <= 0) {
+            this.mismatchCooldown = 0.65;
+            this.spawnSparks(crystal.x, crystal.y, "#ef4444", 8);
+            this.playTone(190, 0.1);
+            this.matchFeedback = {
+              text: "MISMATCH — NO REFUND",
+              color: "#f87171",
+              x: crystal.x,
+              y: crystal.y - 20,
+              timer: 0.9,
+            };
+          }
         }
       }
     }
@@ -630,6 +670,16 @@ class Game {
     }
 
     this.player.render(ctx);
+
+    if (this.matchFeedback) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, this.matchFeedback.timer * 1.5);
+      ctx.font = "700 13px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = this.matchFeedback.color;
+      ctx.fillText(this.matchFeedback.text, this.matchFeedback.x, this.matchFeedback.y);
+      ctx.restore();
+    }
 
     this.environment.renderAtmosphere(ctx, this.player, this.level.crystals, this.level.commutators);
 
