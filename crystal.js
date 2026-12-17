@@ -53,3 +53,71 @@ class Crystal {
     ctx.restore();
   }
 }
+
+class ResonantShard {
+  constructor(x, y, ampX = 0, ampY = 90, speed = 1.4, radius = 13) {
+    this.baseX = x;
+    this.baseY = y;
+    this.x = x;
+    this.y = y;
+    this.ampX = ampX;
+    this.ampY = ampY;
+    this.speed = speed;
+    this.radius = radius;
+    this.time = Math.random() * Math.PI * 2;
+    this.angle = 0;
+    this.interfering = false;
+  }
+
+  update(dt) {
+    this.time += dt * this.speed;
+    this.angle += dt * 3.2;
+    this.x = this.baseX + Math.sin(this.time) * this.ampX;
+    this.y = this.baseY + Math.cos(this.time) * this.ampY;
+  }
+
+  hitsCircle(cx, cy, cr) {
+    return Math.hypot(cx - this.x, cy - this.y) < cr + this.radius;
+  }
+
+  render(ctx) {
+    ctx.save();
+
+    // Dashed hazard path indicator
+    ctx.strokeStyle = "rgba(244, 63, 94, 0.22)";
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 6]);
+    ctx.beginPath();
+    ctx.moveTo(this.baseX - this.ampX, this.baseY - this.ampY);
+    ctx.lineTo(this.baseX + this.ampX, this.baseY + this.ampY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.translate(this.x, this.y);
+
+    // Warning ring when interfering
+    if (this.interfering) {
+      ctx.beginPath();
+      ctx.arc(0, 0, this.radius + 10, 0, Math.PI * 2);
+      ctx.strokeStyle = "#f43f5e";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+    }
+
+    // Animated jagged shard
+    ctx.rotate(this.angle);
+    ctx.beginPath();
+    ctx.moveTo(0, -this.radius);
+    ctx.lineTo(this.radius * 0.65, -this.radius * 0.2);
+    ctx.lineTo(this.radius * 0.4, this.radius);
+    ctx.lineTo(-this.radius * 0.65, this.radius * 0.2);
+    ctx.closePath();
+    ctx.fillStyle = "#f43f5e";
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = "#ffe4e6";
+    ctx.stroke();
+
+    ctx.restore();
+  }
+}

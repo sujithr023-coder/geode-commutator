@@ -568,6 +568,31 @@ class Game {
       }
     }
 
+    for (const shard of this.level.shards) {
+      shard.update(dt);
+      shard.interfering = false;
+      for (const cm of this.level.commutators) {
+        if (shard.hitsCircle(cm.x, cm.y, cm.radius)) {
+          shard.interfering = true;
+          if (cm.enabled) {
+            cm.enabled = false;
+            this.spawnSparks(cm.x, cm.y, "#f43f5e", 10);
+            this.playTone(210, 0.12);
+            this.matchFeedback = {
+              text: "SHARD INTERFERENCE — CONNECTION INTERRUPTED",
+              color: "#f43f5e",
+              x: cm.x,
+              y: cm.y - 36,
+              timer: 1.4,
+            };
+          }
+        }
+      }
+      if (this.player.invulnTimer <= 0 && shard.hitsCircle(this.player.x, this.player.y, this.player.radius)) {
+        this.player.reset();
+      }
+    }
+
     const allCollected = this.level.crystals.every((c) => c.collected);
     if (allCollected) {
       if (this.levelIndex + 1 < LEVELS.length) {
@@ -678,6 +703,9 @@ class Game {
     }
     for (const rotor of this.level.rotors) {
       rotor.render(ctx, rotorPolarity);
+    }
+    for (const shard of this.level.shards) {
+      shard.render(ctx);
     }
 
     // Electrical feedback sparks

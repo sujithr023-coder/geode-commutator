@@ -38,6 +38,10 @@ const LEVELS = [
       { x: 480, y: 485 },
       { x: 740, y: 300 },
     ],
+    shards: [
+      { x: 480, y: 200, ampX: 0, ampY: 95, speed: 1.4 },
+      { x: 740, y: 210, ampX: 0, ampY: 95, speed: 1.6 },
+    ],
   },
   {
     name: "03 // Geode Core",
@@ -73,5 +77,6 @@ function createLevelState(index) {
     crystals: def.crystals.map((c) => new Crystal(c.x, c.y, c.polarity, 14, c.motion || null)),
     rotors: def.rotors.map((r) => new Rotor(r.x, r.y, r.length, r.speed, r.thickness, r.angle)),
     commutators: def.commutators.map((cm) => new Commutator(cm.x, cm.y)),
+    shards: (def.shards || []).map((s) => new ResonantShard(s.x, s.y, s.ampX, s.ampY, s.speed)),
   };
 }
