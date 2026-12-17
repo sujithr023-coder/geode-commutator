@@ -275,6 +275,8 @@ class Game {
     this.matchFeedback = null; // { text, color, x, y, timer }
     this.mismatchCooldown = 0;
     this.interruptionTimer = 14;
+    this.rotorSoundTimer = 0;
+    this.transitionAlpha = 1;
     this.loadLevel(0);
 
     this._loop = this._loop.bind(this);
@@ -302,10 +304,11 @@ class Game {
     this.level = createLevelState(index);
     this.movesRemaining = this.level.moveBudget;
     this.interruptionTimer = 14;
+    this.transitionAlpha = 1;
     this.player = new Player(this.level.spawn.x, this.level.spawn.y);
   }
 
-  playTone(freq, duration = 0.08) {
+  playTone(freq, duration = 0.08, type = "sine", volume = 0.08) {
     if (!this.soundEnabled) return;
     try {
       if (!this.audioCtx) {
@@ -313,9 +316,9 @@ class Game {
       }
       const osc = this.audioCtx.createOscillator();
       const gain = this.audioCtx.createGain();
-      osc.type = "sine";
+      osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.08, this.audioCtx.currentTime);
+      gain.gain.setValueAtTime(volume, this.audioCtx.currentTime);
       gain.gain.exponentialRampToValueAtTime(0.001, this.audioCtx.currentTime + duration);
       osc.connect(gain);
       gain.connect(this.audioCtx.destination);
@@ -326,8 +329,30 @@ class Game {
     }
   }
 
+  playMatchSound() {
+    this.playTone(740, 0.09, "sine", 0.09);
+    setTimeout(() => this.playTone(988, 0.14, "sine", 0.09), 65);
+  }
+
+  playWarningSound() {
+    this.playTone(190, 0.12, "sawtooth", 0.06);
+  }
+
+  playLevelCompleteSound() {
+    this.playTone(523, 0.1, "triangle", 0.09);
+    setTimeout(() => this.playTone(659, 0.1, "triangle", 0.09), 90);
+    setTimeout(() => this.playTone(784, 0.22, "triangle", 0.1), 180);
+  }
+
   update(dt) {
     this.environment.update(dt);
+    if (this.transitionAlpha > 0) {
+      this.transitionAlpha = Math.max(0, this.transitionAlpha - dt * 2.5);
+    }
+
+    if (this.controls.wasPressed("KeyM")) {
+      this.soundEnabled = !this.soundEnabled;
+    }
 
     if (this.mode === "MENU") {
       const buttons = this.ui.getMenuButtons(this.width, this.height, this.soundEnabled);
@@ -477,6 +502,11 @@ class Game {
     const rotorPolarity = activeCm ? activeCm.polarity : 0;
     if (activeCm) {
       this.dcPhase += dt * 1.4 * activeCm.polarity;
+      this.rotorSoundTimer -= dt;
+      if (this.rotorSoundTimer <= 0 && this.level.rotors.length > 0) {
+        this.rotorSoundTimer = 0.55;
+        this.playTone(110, 0.04, "triangle", 0.02);
+      }
       this.interruptionTimer -= dt;
       if (this.interruptionTimer <= 0) {
         this.interruptionTimer = 14;
@@ -537,7 +567,7 @@ class Game {
             crystal.collected = true;
             this.movesRemaining += 1; // Exact match refunds one move
             this.spawnSparks(crystal.x, crystal.y, crystal.polarity > 0 ? "#42d6ff" : "#ffb84d", 14);
-            this.playTone(740, 0.09);
+            this.playMatchSound();
             this.matchFeedback = {
               text: "EXACT MATCH +1 MOVE",
               color: "#34d399",
@@ -548,7 +578,7 @@ class Game {
           } else if (this.mismatchCooldown <= 0) {
             this.mismatchCooldown = 0.65;
             this.spawnSparks(crystal.x, crystal.y, "#ef4444", 8);
-            this.playTone(190, 0.1);
+            this.playWarningSound();
             this.matchFeedback = {
               text: "MISMATCH — NO REFUND",
               color: "#f87171",
@@ -595,12 +625,14 @@ class Game {
 
     const allCollected = this.level.crystals.every((c) => c.collected);
     if (allCollected) {
+      this.playLevelCompleteSound();
       if (this.levelIndex + 1 < LEVELS.length) {
         this.mode = "LEVEL_COMPLETE";
       } else {
         this.mode = "GAME_COMPLETE";
       }
     } else if (this.movesRemaining <= 0) {
+      this.playWarningSound();
       this.mode = "GAME_OVER";
     }
   }
@@ -824,6 +856,13 @@ class Game {
         `Total Time: ${this.elapsed.toFixed(1)}s`,
         "Press SPACE or ENTER to play again"
       );
+    }
+
+    if (this.transitionAlpha > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(5, 6, 15, ${this.transitionAlpha})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
     }
   }
 
