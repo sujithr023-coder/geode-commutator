@@ -408,9 +408,30 @@ class Game {
       }
     }
 
+    if (this.controls.wasPressed("KeyE")) {
+      for (const cm of this.level.commutators) {
+        const dist = Math.hypot(this.player.x - cm.x, this.player.y - cm.y);
+        if (dist <= 95) {
+          cm.togglePower();
+          this.playTone(cm.enabled ? 620 : 300, 0.08);
+        }
+      }
+    }
+
+    if (this.controls.pointer.clicked) {
+      for (const cm of this.level.commutators) {
+        if (cm.hitsPoint(this.controls.pointer.x, this.controls.pointer.y)) {
+          if (cm.toggle()) {
+            this.playTone(cm.polarity > 0 ? 580 : 420, 0.08);
+          }
+        }
+      }
+    }
+
     this.player.update(dt, this.controls, { width: this.width, height: this.height });
 
-    const rotorPolarity = this.level.commutators.length > 0 ? this.level.commutators[0].polarity : 1;
+    const activeCm = this.level.commutators.find((c) => c.enabled);
+    const rotorPolarity = activeCm ? activeCm.polarity : 0;
 
     for (const cm of this.level.commutators) {
       cm.update(dt);
@@ -487,7 +508,8 @@ class Game {
       return;
     }
 
-    const rotorPolarity = this.level.commutators.length > 0 ? this.level.commutators[0].polarity : 1;
+    const activeCm = this.level.commutators.find((c) => c.enabled);
+    const rotorPolarity = activeCm ? activeCm.polarity : 0;
 
     for (const cm of this.level.commutators) {
       cm.render(ctx);
