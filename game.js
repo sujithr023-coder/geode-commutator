@@ -274,6 +274,7 @@ class Game {
     this.dcPhase = 0;
     this.matchFeedback = null; // { text, color, x, y, timer }
     this.mismatchCooldown = 0;
+    this.interruptionTimer = 14;
     this.loadLevel(0);
 
     this._loop = this._loop.bind(this);
@@ -300,6 +301,7 @@ class Game {
     this.levelIndex = index;
     this.level = createLevelState(index);
     this.movesRemaining = this.level.moveBudget;
+    this.interruptionTimer = 14;
     this.player = new Player(this.level.spawn.x, this.level.spawn.y);
   }
 
@@ -475,6 +477,20 @@ class Game {
     const rotorPolarity = activeCm ? activeCm.polarity : 0;
     if (activeCm) {
       this.dcPhase += dt * 1.4 * activeCm.polarity;
+      this.interruptionTimer -= dt;
+      if (this.interruptionTimer <= 0) {
+        this.interruptionTimer = 14;
+        activeCm.enabled = false;
+        this.spawnSparks(activeCm.x, activeCm.y, "#f87171", 12);
+        this.playTone(220, 0.14);
+        this.matchFeedback = {
+          text: "CURRENT INTERRUPTED — PRESS E NEAR COMMUTATOR",
+          color: "#f87171",
+          x: this.width / 2,
+          y: 105,
+          timer: 2.2,
+        };
+      }
     }
 
     for (let i = this.sparks.length - 1; i >= 0; i--) {

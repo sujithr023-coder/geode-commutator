@@ -211,6 +211,13 @@ class UI {
 
     ctx.fillStyle = "#9fb2cc";
     ctx.fillText(`${elapsed.toFixed(1)}s`, width - 68, 33);
+
+    // Clear objective indicator
+    ctx.fillStyle = "rgba(15, 23, 42, 0.72)";
+    ctx.fillRect(14, 58, 410, 24);
+    ctx.fillStyle = "#a78bfa";
+    ctx.font = "600 12px 'Segoe UI', sans-serif";
+    ctx.fillText(`OBJECTIVE: Synchronize ${total} crystals & maintain DC flow`, 24, 70);
     ctx.restore();
   }
 
