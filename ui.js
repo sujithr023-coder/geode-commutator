@@ -178,7 +178,7 @@ class UI {
   }
 
   renderHUD(ctx, state) {
-    const { levelName, collected, total, polarity, elapsed, width, dcConnected, voltage, current } = state;
+    const { levelName, collected, total, polarity, elapsed, width, dcConnected, voltage, current, movesRemaining } = state;
 
     ctx.save();
     ctx.fillStyle = "rgba(10, 14, 22, 0.78)";
@@ -190,21 +190,24 @@ class UI {
     ctx.font = "600 14px 'Segoe UI', sans-serif";
     ctx.fillStyle = "#d9e4f5";
     ctx.textBaseline = "middle";
-    ctx.fillText(levelName, 26, 33);
+    ctx.fillText(levelName, 24, 33);
 
-    ctx.fillText(`Crystals: ${collected}/${total}`, 245, 33);
+    ctx.fillText(`Crystals: ${collected}/${total}`, 215, 33);
+
+    ctx.fillStyle = movesRemaining <= 3 ? "#f87171" : "#e2e8f0";
+    ctx.fillText(`Moves: ${movesRemaining}`, 335, 33);
 
     const polLabel = polarity > 0 ? "+ CYAN" : "- AMBER";
     ctx.fillStyle = polarity > 0 ? "#42d6ff" : "#ffb84d";
-    ctx.fillText(polLabel, 380, 33);
+    ctx.fillText(polLabel, 430, 33);
 
     // Voltage & Current HUD indicators
     ctx.fillStyle = dcConnected ? "#38bdf8" : "#94a3b8";
-    ctx.fillText(`V: ${voltage.toFixed(1)}V`, 475, 33);
-    ctx.fillText(`I: ${current.toFixed(1)}A`, 575, 33);
+    ctx.fillText(`V: ${voltage.toFixed(1)}V`, 515, 33);
+    ctx.fillText(`I: ${current.toFixed(1)}A`, 605, 33);
 
     ctx.fillStyle = dcConnected ? "#34d399" : "#f87171";
-    ctx.fillText(dcConnected ? "DC: CONNECTED" : "DC: DISCONNECTED", 665, 33);
+    ctx.fillText(dcConnected ? "DC: ON" : "DC: OFF", 690, 33);
 
     ctx.fillStyle = "#9fb2cc";
     ctx.fillText(`${elapsed.toFixed(1)}s`, width - 68, 33);

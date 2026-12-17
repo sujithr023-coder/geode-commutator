@@ -297,6 +297,7 @@ class Game {
   loadLevel(index) {
     this.levelIndex = index;
     this.level = createLevelState(index);
+    this.movesRemaining = this.level.moveBudget;
     this.player = new Player(this.level.spawn.x, this.level.spawn.y);
   }
 
@@ -402,6 +403,14 @@ class Game {
       return;
     }
 
+    if (this.mode === "GAME_OVER") {
+      if (this.controls.wasPressed("Space") || this.controls.wasPressed("Enter")) {
+        this.loadLevel(this.levelIndex);
+        this.mode = "PLAYING";
+      }
+      return;
+    }
+
     if (this.controls.wasPressed("KeyP")) {
       this.mode = this.mode === "PLAYING" ? "PAUSED" : "PLAYING";
       return;
@@ -418,6 +427,7 @@ class Game {
 
     if (this.controls.wasPressed("Space")) {
       this.player.triggerPulse();
+      this.movesRemaining = Math.max(0, this.movesRemaining - 1);
       for (const cm of this.level.commutators) {
         const dist = Math.hypot(this.player.x - cm.x, this.player.y - cm.y);
         if (dist <= 95) {
@@ -445,6 +455,7 @@ class Game {
     if (this.controls.pointer.clicked) {
       for (const cm of this.level.commutators) {
         if (cm.hitsPoint(this.controls.pointer.x, this.controls.pointer.y)) {
+          this.movesRemaining = Math.max(0, this.movesRemaining - 1);
           if (cm.toggle()) {
             this.spawnSparks(cm.x, cm.y, cm.polarity > 0 ? "#42d6ff" : "#ffb84d", 10);
             this.playTone(cm.polarity > 0 ? 580 : 420, 0.08);
@@ -487,6 +498,7 @@ class Game {
         const dist = Math.hypot(this.player.x - crystal.x, this.player.y - crystal.y);
         if (dist < this.player.radius + crystal.radius) {
           crystal.collected = true;
+          this.movesRemaining += 1; // Exact match refunds one move
           this.spawnSparks(crystal.x, crystal.y, crystal.polarity > 0 ? "#42d6ff" : "#ffb84d", 14);
           this.playTone(740, 0.09);
         }
@@ -507,6 +519,8 @@ class Game {
       } else {
         this.mode = "GAME_COMPLETE";
       }
+    } else if (this.movesRemaining <= 0) {
+      this.mode = "GAME_OVER";
     }
   }
 
@@ -633,6 +647,7 @@ class Game {
       dcConnected,
       voltage,
       current,
+      movesRemaining: this.movesRemaining,
     });
 
     if (this.mode === "MENU") {
@@ -661,6 +676,15 @@ class Game {
         "SECTOR HARMONIZED",
         `Completed ${this.level.name}`,
         "Press SPACE or ENTER for next sector"
+      );
+    } else if (this.mode === "GAME_OVER") {
+      this.ui.renderOverlay(
+        ctx,
+        this.width,
+        this.height,
+        "OUT OF MOVES",
+        `Move budget depleted in ${this.level.name}`,
+        "Press SPACE or ENTER to retry sector"
       );
     } else if (this.mode === "GAME_COMPLETE") {
       this.ui.renderOverlay(

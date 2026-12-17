@@ -1,6 +1,7 @@
 const LEVELS = [
   {
     name: "01 // Harmonic Intake",
+    moveBudget: 10,
     spawn: { x: 110, y: 300 },
     crystals: [
       { x: 300, y: 180, polarity: 1 },
@@ -18,6 +19,7 @@ const LEVELS = [
   },
   {
     name: "02 // Twin Stators",
+    moveBudget: 12,
     spawn: { x: 95, y: 300 },
     crystals: [
       { x: 250, y: 140, polarity: 1 },
@@ -37,6 +39,7 @@ const LEVELS = [
   },
   {
     name: "03 // Geode Core",
+    moveBudget: 14,
     spawn: { x: 90, y: 300 },
     crystals: [
       { x: 240, y: 120, polarity: -1 },
@@ -62,6 +65,7 @@ function createLevelState(index) {
   const def = LEVELS[index];
   return {
     name: def.name,
+    moveBudget: def.moveBudget || 10,
     spawn: { ...def.spawn },
     crystals: def.crystals.map((c) => new Crystal(c.x, c.y, c.polarity)),
     rotors: def.rotors.map((r) => new Rotor(r.x, r.y, r.length, r.speed, r.thickness, r.angle)),
